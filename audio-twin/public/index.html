@@ -3,67 +3,80 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>TwinRadar · find your real audio twin</title>
-  <meta name="description" content="Your Wrapped told you about your listening twin but not who they are. Fill in your card and we look through everyone else's to find them.">
+  <title>TwinRadar · who is your audio twin?</title>
+  <meta name="description" content="Your Wrapped said you have a listening twin. It didn't say who. Fill in your twin card and we search everyone else's to find them.">
+  <meta name="theme-color" content="#0b0a10">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   <div class="wrap">
     <header class="top">
-      <a class="logo" href="/">Twin<span>Radar</span></a>
-      <nav><a href="/wall">The wall</a><a href="/new">Find my twin</a></nav>
+      <a class="logo" href="/"><svg viewBox="0 0 34 22" aria-hidden="true"><circle cx="11" cy="11" r="10" fill="#ff4da6"/><circle cx="23" cy="11" r="10" fill="#6c4bff" style="mix-blend-mode:screen"/></svg>TwinRadar</a>
+      <nav><a href="/wall">The wall</a><a class="hide-sm" href="/new">Find my twin</a></nav>
     </header>
 
     <main>
-      <h1>Your twin is out there.<br><em>Let's actually find them.</em></h1>
-      <p class="lead">Your Wrapped described your listening twin but didn't say who they are.
-        Type in your twin card. We compare it with every card already here, and when your twin
-        types in theirs, you both get matched.</p>
+      <section class="hero">
+        <div>
+          <span class="kicker" style="color:var(--lime)">Wrapped said you have a twin</span>
+          <h1 style="margin-top:18px">Who is your <span class="hl">audio</span> <span class="line2">twin?</span></h1>
+          <p class="lead">Somewhere out there, one stranger listens <b>exactly</b> like you. Wrapped told you they exist but never said who. Fill in your twin card and we'll check it against everyone else's until we find them.</p>
+          <div class="row" id="ctas">
+            <a class="btn lime big" id="cta" href="/new">Find my twin →</a>
+            <a class="btn ghost" href="/wall">See the wall</a>
+          </div>
+          <div class="stats">
+            <div class="stat"><b data-stat="searching">0</b><span>listeners searching</span></div>
+            <div class="stat"><b data-stat="found">0</b><span>twins found each other</span></div>
+          </div>
+        </div>
+        <div class="discs" aria-hidden="true">
+          <div class="disc a"></div>
+          <div class="disc b"></div>
+          <div class="q">?</div>
+          <span class="tag you">you</span>
+          <span class="tag them">your twin</span>
+        </div>
+      </section>
 
-      <div class="row" style="margin-top:24px">
-        <a class="btn" id="cta" href="/new">Find my twin →</a>
-        <a class="btn ghost" href="/wall">Browse the wall</a>
+      <div class="marquee" aria-hidden="true"><div>Same two artists ✺ Same song ✺ Total stranger ✺ Same two artists ✺ Same song ✺ Total stranger ✺ Same two artists ✺ Same song ✺ Total stranger ✺ Same two artists ✺ Same song ✺ Total stranger ✺&nbsp;</div></div>
+      <div class="marquee alt" aria-hidden="true"><div>Is it you? ✺ Is it them? ✺ Is it you? ✺ Is it them? ✺ Is it you? ✺ Is it them? ✺ Is it you? ✺ Is it them? ✺ Is it you? ✺ Is it them? ✺ Is it you? ✺ Is it them? ✺&nbsp;</div></div>
+
+      <h2 style="margin:56px 0 18px">How it works</h2>
+      <div class="steps" id="steps">
+        <div class="block t-lime">
+          <div class="num">01</div>
+          <div><h3>Copy your twin card</h3><p>The two artists that connect you, the song, and what your card says about your twin. Takes a minute.</p></div>
+        </div>
+        <div class="block t-pink">
+          <div class="num">02</div>
+          <div><h3>We check everyone</h3><p>Your twin's card shows the same artists and describes <b>you</b>. We cross-check every card both ways and rank who it could be.</p></div>
+        </div>
+        <div class="block t-violet">
+          <div class="num">03</div>
+          <div><h3>Both say "that's me"</h3><p>Contact info stays locked until you <b>both</b> confirm. Then you finally get to say hi.</p></div>
+        </div>
       </div>
 
-      <div class="stats">
-        <div class="stat"><b data-stat="searching">–</b><span>listeners searching</span></div>
-        <div class="stat"><b data-stat="found">–</b><span>twins found each other</span></div>
-      </div>
-
-      <h2 style="margin-top:40px">How it works</h2>
-      <div class="steps" style="margin-top:14px">
-        <div class="card">
-          <h2>Fill in your card</h2>
-          <p class="muted small">The two artists you share, the song, and what your card says about your twin. Takes a minute.</p>
-        </div>
-        <div class="card">
-          <h2>We check everyone</h2>
-          <p class="muted small">Your twin's card names the same artists and describes <em>you</em>. We cross-check both ways and rank possible matches.</p>
-        </div>
-        <div class="card">
-          <h2>Both say "that's me"</h2>
-          <p class="muted small">Contact details stay hidden until you <b>both</b> confirm. No match yet? Share your link and every new person makes the search bigger.</p>
-        </div>
-      </div>
-
-      <div class="card hl" style="margin-top:28px">
-        <h2>Why sharing matters</h2>
-        <p class="muted">We can only match twins who both fill in their card. When you share your poster, you might
-          reach your own twin, and you also bring in people who could be someone else's.</p>
+      <div class="block t-orange" id="loop" style="margin-top:16px">
+        <span class="kicker">No twin yet?</span>
+        <h2 style="margin-top:14px;max-width:760px">Every poster you share helps someone find their twin.</h2>
+        <p class="lead" style="margin:0 0 22px">We can only match twins who both signed up. Post your "missing" card. When your twin taps it, you match instantly, and everyone else who joins can find theirs.</p>
+        <a class="btn dark" href="/new">Make my poster →</a>
       </div>
     </main>
 
-    <footer>Fan-made. Not affiliated with Spotify. Your contact info is only ever shown to a confirmed twin.</footer>
+    <footer>Fan-made, not affiliated with Spotify. <b>Your contact info is only ever shown to a confirmed twin.</b></footer>
   </div>
   <script src="/common.js"></script>
   <script>
     loadStats();
+    document.querySelectorAll('#steps .block, #loop').forEach((b, i) => b.prepend(shapes(i + 1)));
     const ref = new URLSearchParams(location.search).get('ref');
     if (ref) document.getElementById('cta').href = '/new?ref=' + encodeURIComponent(ref);
-    // Already searching on this device? Offer the way back.
     try {
       const [last] = JSON.parse(localStorage.getItem('twinradar.tokens') || '[]');
-      if (last) document.querySelector('.row').append(el('a', { class: 'btn ghost', href: '/me/' + last }, 'Check my matches'));
+      if (last) document.getElementById('ctas').append(el('a', { class: 'btn ghost', href: '/me/' + last }, 'My matches'));
     } catch {}
   </script>
 </body>

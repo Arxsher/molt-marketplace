@@ -7,21 +7,21 @@ const { normalize, artistPair, score } = require('../matching');
 
 // Two people who are each other's twin.
 const alex = {
-  artist1: 'Tame Impala', artist2: 'Clairo', genre: 'indie pop', song: 'The Less I Know the Better', song_artist: 'Tame Impala',
-  me_city: 'Berlin', me_age: 24, me_sign: 'Leo', me_listens: 'late at night', me_joined: 2015,
-  twin_city: 'Munich', twin_age: 27, twin_sign: 'Aries', twin_listens: 'in the morning', twin_joined: 2018,
+  artist1: 'Tame Impala', artist2: 'Clairo', genre: 'indie pop', song: 'The Less I Know the Better', song_artist: 'Tame Impala', top_common: 14, played_more: 17,
+  me_city: 'Berlin', me_age: 24, me_sign: 'Leo', me_listens: 'Night', me_joined: '2015-03',
+  twin_city: 'Munich', twin_age: 27, twin_sign: 'Aries', twin_listens: 'Morning', twin_joined: '2018',
   contact: '@alex', note: 'hi twin', on_wall: true, over16: true,
 };
 const sam = {
-  artist1: 'clairo', artist2: 'Tame  Impala!', genre: 'Indie Pop', song: 'the less i know the better', song_artist: 'Tame Impala',
-  me_city: 'Munich', me_age: 27, me_sign: 'Aries', me_listens: 'in the morning', me_joined: 2018,
-  twin_city: 'Berlin', twin_age: 25, twin_sign: 'Leo', twin_listens: 'late at night', twin_joined: 2015,
+  artist1: 'clairo', artist2: 'Tame  Impala!', genre: 'Indie Pop', song: 'the less i know the better', song_artist: 'Tame Impala', top_common: 14, played_more: 17,
+  me_city: 'Munich', me_age: 27, me_sign: 'Aries', me_listens: 'Morning', me_joined: '2018-11',
+  twin_city: 'Berlin', twin_age: 25, twin_sign: 'Leo', twin_listens: 'Night', twin_joined: '2015-03',
   contact: '@sam', on_wall: false, over16: true,
 };
 const decoy = { // same artists, contradicting details
-  artist1: 'Tame Impala', artist2: 'Clairo', song: 'Bags', song_artist: 'Clairo',
-  me_city: 'Lisbon', me_age: 45, me_sign: 'Pisces', me_joined: 2009,
-  twin_city: 'Oslo', twin_age: 19, twin_sign: 'Virgo', twin_joined: 2022,
+  artist1: 'Tame Impala', artist2: 'Clairo', song: 'Bags', song_artist: 'Clairo', top_common: 3,
+  me_city: 'Lisbon', me_age: 45, me_sign: 'Pisces', me_joined: '2009-01',
+  twin_city: 'Oslo', twin_age: 19, twin_sign: 'Virgo', twin_joined: '2022-06',
   contact: '@decoy', over16: true,
 };
 
@@ -44,6 +44,13 @@ test('real twins score high, decoys low, different artists never match', () => {
   assert.ok(score(a, d).score < twin.score);
   assert.equal(score(a, d).confidence, 'long shot');
   assert.equal(score(a, row({ ...alex, artist2: 'Drake' }, 4)), null);
+});
+
+test('city: "Berlin" matches "Berlin, Germany", not "Munich"', () => {
+  const a = row({ ...alex, me_city: 'Berlin, Germany' }, 1);
+  const s = row({ ...sam, twin_city: 'berlin' }, 2);
+  assert.ok(score(s, a).hits.includes('city'));
+  assert.ok(score(s, row({ ...alex, me_city: 'Munich' }, 3)).conflicts.includes('city'));
 });
 
 test('tolerates a small typo in an artist name', () => {

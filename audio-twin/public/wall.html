@@ -3,30 +3,32 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0a10">
   <title>The wall · TwinRadar</title>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <div class="wrap" style="max-width:1100px">
+  <div class="wrap">
     <header class="top">
-      <a class="logo" href="/">Twin<span>Radar</span></a>
+      <a class="logo" href="/"><svg viewBox="0 0 34 22" aria-hidden="true"><circle cx="11" cy="11" r="10" fill="#ff4da6"/><circle cx="23" cy="11" r="10" fill="#6c4bff" style="mix-blend-mode:screen"/></svg>TwinRadar</a>
       <nav><a href="/new">Find my twin</a></nav>
     </header>
 
     <main>
-      <h1 style="font-size:40px">The wall</h1>
-      <p class="muted">Everyone pinned here is looking for their twin. Search for one of your twin artists. If a poster describes you, tap it.</p>
-      <form id="search" class="share-box" style="max-width:520px;margin:18px 0 24px">
-        <input name="q" placeholder="Search an artist…" autocomplete="off">
-        <button class="btn small">Search</button>
+      <span class="kicker" style="color:var(--lime);margin-top:10px">Everyone here is searching</span>
+      <h1 style="margin:16px 0 8px">The wall</h1>
+      <p class="lead muted" style="margin:0">Search one of your twin artists. If a poster describes you, tap it.</p>
+      <form id="search" class="search">
+        <input name="q" placeholder="Search an artist…" autocomplete="off" aria-label="Search an artist">
+        <button class="btn dark sm">Search</button>
       </form>
-      <div id="grid" class="wall-grid"></div>
+      <div id="grid" class="wall"></div>
       <div class="row" style="justify-content:center;margin-top:24px">
         <button id="more" class="btn ghost hidden">Load more</button>
       </div>
     </main>
 
-    <footer>Fan-made. Not affiliated with Spotify. The wall never shows anyone's contact info.</footer>
+    <footer>Fan-made, not affiliated with Spotify. The wall never shows anyone's contact info.</footer>
   </div>
   <script src="/common.js"></script>
   <script>
@@ -38,11 +40,16 @@
     async function load(reset) {
       if (reset) { page = 0; grid.replaceChildren(); }
       const r = await api(`/api/wall?q=${encodeURIComponent(q)}&page=${page}`);
-      if (reset && !r.posters.length) grid.append(el('p', { class: 'muted' }, q ? 'No posters with that artist yet. Be the first!' : 'The wall is empty. Be the first!'));
+      if (reset && !r.posters.length) {
+        grid.append(el('div', { class: 'block t-cyan', style: 'break-inside:avoid' },
+          el('h3', {}, q ? `No posters with "${q}" yet.` : 'The wall is empty.'),
+          el('p', { style: 'margin:0 0 16px' }, 'Be the first. Your twin might be next.'),
+          el('a', { class: 'btn dark sm', href: '/new' }, 'Make my poster →')));
+      }
       for (const p of r.posters) {
-        const node = posterNode(p, { compact: true });
-        node.style.setProperty('--r', ((p.publicId.charCodeAt(0) % 5) - 2) * 0.6 + 'deg');
-        grid.append(el('a', { href: '/t/' + p.publicId, style: 'text-decoration:none' }, node));
+        const card = wcard(p, { compact: true });
+        card.style.rotate = ((hash(p.publicId) % 5) - 2) * 0.8 + 'deg';
+        grid.append(el('a', { href: '/t/' + p.publicId, 'aria-label': `Poster: ${p.artist1} to ${p.artist2}` }, card));
       }
       more.classList.toggle('hidden', r.posters.length < 30);
     }

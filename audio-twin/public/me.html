@@ -4,33 +4,41 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0b0a10">
   <title>My search · TwinRadar</title>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <div class="wrap">
+  <div class="wrap narrow">
     <header class="top">
-      <a class="logo" href="/">Twin<span>Radar</span></a>
+      <a class="logo" href="/"><svg viewBox="0 0 34 22" aria-hidden="true"><circle cx="11" cy="11" r="10" fill="#ff4da6"/><circle cx="23" cy="11" r="10" fill="#6c4bff" style="mix-blend-mode:screen"/></svg>TwinRadar</a>
       <nav><a href="/wall">The wall</a></nav>
     </header>
-
     <main id="main"><p class="muted">Loading your search…</p></main>
-
-    <footer>Fan-made. Not affiliated with Spotify.</footer>
+    <footer>Fan-made, not affiliated with Spotify.</footer>
   </div>
   <script src="/common.js"></script>
   <script>
     const token = location.pathname.split('/').pop();
-    const isNew = new URLSearchParams(location.search).has('new');
+    const params = new URLSearchParams(location.search);
+    const isNew = params.has('new');
     const main = document.getElementById('main');
+    const PALETTE = {
+      lime: ['#c8ff2e', '#0e0d12', '#6c4bff', '#ff4da6'], pink: ['#ff4da6', '#0e0d12', '#ffe14d', '#6c4bff'],
+      violet: ['#6c4bff', '#ffffff', '#ff4da6', '#c8ff2e'], orange: ['#ff6a1f', '#0e0d12', '#ffd3f0', '#6c4bff'],
+      cyan: ['#3fe3ee', '#0e0d12', '#ff4da6', '#6c4bff'],
+    };
+    const MATCH_THEMES = ['pink', 'cyan', 'orange', 'violet', 'lime'];
     let data;
 
     async function load() {
       try {
         data = await api('/api/me/' + encodeURIComponent(token));
         render();
+        return true;
       } catch (e) {
-        main.replaceChildren(el('div', { class: 'error' }, e.message), el('a', { class: 'btn', href: '/new' }, 'Start a new search'));
+        main.replaceChildren(el('div', { class: 'error' }, e.message), el('a', { class: 'btn lime', href: '/new' }, 'Start a new search'));
+        return false;
       }
     }
 
@@ -41,43 +49,116 @@
       } catch (e) { alert(e.message); }
     }
 
-    function matchCard(m) {
-      const badgeClass = m.confidence === 'very likely' ? 'very' : m.confidence === 'possible' ? 'possible' : 'long';
-      const card = el('div', { class: 'card' + (m.mutual || m.theyClaimed ? ' hl' : '') },
+    // ---------------- full-screen Wrapped-style reveal ----------------
+    function playReveal() {
+      const { poster: p, matches, searched, sameArtists } = data;
+      const pair = `${p.artist1} → ${p.artist2}`;
+      const top = matches.find((m) => m.score >= 25 || m.theyClaimed);
+      const slides = [
+        { t: 'violet', s: 1, body: () => [
+          el('span', { class: 'kicker' }, 'Your search'),
+          el('p', { class: 'say', style: 'margin-top:18px' }, "Okay. Let's find your twin."),
+          el('p', { class: 'sub' }, `Your card says: ${pair}`) ] },
+        { t: 'lime', s: 0, body: () => {
+          const n = el('div', { class: 'big' }, '0');
+          setTimeout(() => countUp(n, searched, 1300), 150);
+          return [el('p', { class: 'say' }, 'We searched'), n, el('p', { class: 'sub' }, searched === 1 ? "other listener's card." : "other listeners' cards.")];
+        } },
+        sameArtists
+          ? { t: 'pink', s: 3, body: () => [
+              el('div', { class: 'big' }, String(sameArtists)),
+              el('p', { class: 'say' }, sameArtists === 1 ? 'of them is connected' : 'of them are connected'),
+              el('p', { class: 'sub' }, `by exactly ${pair}. Just like you.`) ] }
+          : { t: 'pink', s: 3, body: () => [
+              el('p', { class: 'say' }, 'Nobody here is connected by'),
+              el('p', { class: 'say', style: 'margin-top:14px;text-decoration:underline;text-decoration-thickness:6px' }, pair),
+              el('p', { class: 'sub' }, '…yet.') ] },
+        top
+          ? { t: 'orange', s: 4, body: () => [
+              el('span', { class: 'kicker' }, top.theyClaimed ? 'They already think it\'s you' : 'Your top match'),
+              el('div', { class: 'big' }, `${top.score}%`),
+              el('p', { class: 'say' }, top.confidence),
+              kv(top.me) ] }
+          : { t: 'cyan', s: 2, body: () => [
+              el('p', { class: 'say' }, "Your twin hasn't found us yet."),
+              el('p', { class: 'sub' }, "So let's put up posters. When they tap yours, you match instantly.") ] },
+        { t: themeFor(p.publicId), s: 1, last: true, body: () => [
+          el('p', { class: 'say', style: 'text-align:center;font-size:clamp(26px,6vw,44px)' }, top ? 'Go take a look.' : 'Your poster is up.'),
+          el('div', { class: 'poster-stage' }, wcard(p)),
+          el('div', { class: 'row', style: 'justify-content:center' },
+            el('button', { class: 'btn dark', 'data-close': '' }, top ? 'See my matches →' : 'Share my poster →')) ] },
+      ];
+
+      let i = 0, timer;
+      const root = el('div', { class: 'reveal', role: 'dialog', 'aria-label': 'Your search results' });
+      const close = () => { clearTimeout(timer); root.remove(); document.body.style.overflow = ''; history.replaceState(null, '', location.pathname); };
+      function go(n) {
+        if (n >= slides.length) return close();
+        i = Math.max(0, n);
+        const s = slides[i];
+        const DUR = 3600;
+        root.className = `reveal t-${s.t}`;
+        root.replaceChildren(
+          shapes(s.s),
+          el('div', { class: 'top' },
+            el('div', { class: 'bars', style: `--dur:${DUR}ms` }, slides.map((_, k) => el('i', { class: k < i ? 'done' : k === i ? 'now' + (s.last ? ' static' : '') : '' }))),
+            el('button', { class: 'x', 'aria-label': 'Close', 'data-close': '' }, '✕')),
+          el('div', { class: 'body enter' }, s.body()),
+          s.last ? '' : el('p', { class: 'tap' }, 'tap to continue'),
+        );
+        clearTimeout(timer);
+        if (!s.last) timer = setTimeout(() => go(i + 1), DUR);
+      }
+      root.addEventListener('click', (e) => {
+        if (e.target.closest('[data-close]')) return close();
+        if (slides[i].last) return;
+        go(e.clientX < innerWidth * 0.3 ? i - 1 : i + 1);
+      });
+      document.addEventListener('keydown', function onKey(e) {
+        if (!root.isConnected) return document.removeEventListener('keydown', onKey);
+        if (e.key === 'Escape') close();
+        if (e.key === 'ArrowRight' || e.key === ' ') go(i + 1);
+        if (e.key === 'ArrowLeft') go(i - 1);
+      });
+      document.body.style.overflow = 'hidden';
+      document.body.append(root);
+      go(0);
+    }
+
+    // ---------------- dashboard ----------------
+    function matchCard(m, idx) {
+      const theme = m.mutual ? 'lime' : MATCH_THEMES[idx % MATCH_THEMES.length];
+      const status = m.mutual ? "It's a match" : m.theyClaimed ? 'They think you are their twin' : m.confidence;
+      const card = el('div', { class: `block match t-${theme}` },
         el('div', { class: 'match-head' },
           el('div', {},
-            m.mutual ? el('span', { class: 'badge very' }, "It's a match") :
-              m.theyClaimed ? el('span', { class: 'badge pink' }, 'They think you are their twin') :
-              el('span', { class: 'badge ' + badgeClass }, m.confidence),
-            el('h2', { style: 'margin-top:8px' }, `${m.artist1} + ${m.artist2}`),
-            songLine(m) && el('p', { class: 'muted small', style: 'margin:0' }, songLine(m)),
+            el('span', { class: 'kicker' }, status),
+            el('h3', { style: 'margin-top:12px;font-size:clamp(20px,4.6vw,28px);text-transform:uppercase' }, `${m.artist1} → ${m.artist2}`),
+            songLine(m) && el('p', { class: 'small', style: 'margin:0;font-weight:500' }, songLine(m)),
           ),
-          el('div', { class: 'score' }, `${m.score}%`),
+          el('div', { class: 'ring', style: `--p:${m.score}` }, el('span', {}, `${m.score}%`)),
         ),
-        el('div', { class: 'chips' },
-          m.hits.map((h) => el('span', { class: 'chip good' }, '✓ ' + h)),
-          m.conflicts.map((c) => el('span', { class: 'chip bad' }, '✗ ' + c)),
+        el('div', { class: 'tags' },
+          m.hits.map((h) => el('span', { class: 'tag yes' }, '✓ ' + h)),
+          m.conflicts.map((c) => el('span', { class: 'tag no' }, c)),
         ),
-        el('p', { class: 'small', style: 'margin:14px 0 0' }, el('b', {}, 'This person:')),
-        facts(m.me),
-        el('p', { class: 'small', style: 'margin:14px 0 0' }, el('b', {}, 'Their card says their twin (you?) is:')),
-        facts(m.twin),
+        el('div', {}, el('span', { class: 'label' }, 'This person'), kv(m.me)),
+        el('div', {}, el('span', { class: 'label' }, 'Their card describes their twin (you?) as'), kv(m.twin)),
       );
+      card.prepend(shapes(idx + 2));
 
       if (m.mutual) {
-        card.append(el('div', { class: 'ok' },
-          el('b', {}, 'You both said "that\'s me" 🎉'),
-          el('p', { style: 'margin:8px 0 0' }, 'Reach them at: ', el('b', {}, m.contact || '(they didn\'t leave contact info)')),
-          m.note && el('p', { style: 'margin:8px 0 0' }, 'Their note: ', el('i', {}, m.note)),
+        card.append(el('div', { class: 'reveal-contact' },
+          el('span', { class: 'kicker' }, 'You both said "that\'s me"'),
+          el('div', { class: 'who' }, m.contact || 'They didn\'t leave contact info'),
+          m.note && el('p', { style: 'margin:8px 0 0;font-size:18px' }, `“${m.note}”`),
         ));
-        card.append(el('button', { class: 'btn ghost small', onclick: () => claim(m, false) }, 'Not them after all'));
+        card.append(el('div', {}, el('button', { class: 'btn ghost sm', onclick: () => claim(m, false) }, 'Not them after all')));
       } else if (m.youClaimed) {
-        card.append(el('p', { class: 'muted small' }, 'You said this is your twin. We\'re waiting for them to confirm. Their contact info appears here once they do.'));
-        card.append(el('button', { class: 'btn ghost small', onclick: () => claim(m, false) }, 'Undo'));
+        card.append(el('p', { style: 'margin:0;font-weight:700' }, '⏳ You said this is your twin. Waiting for them to confirm. Their contact appears here when they do.'));
+        card.append(el('div', {}, el('button', { class: 'btn ghost sm', onclick: () => claim(m, false) }, 'Undo')));
       } else {
-        card.append(el('div', { class: 'row', style: 'margin-top:14px' },
-          el('button', { class: 'btn small', onclick: () => claim(m, true) }, "That's my twin"),
-        ));
+        card.append(el('div', { class: 'row' }, el('button', { class: 'btn dark', onclick: () => claim(m, true) }, "That's my twin ✺")));
       }
       return card;
     }
@@ -85,60 +166,70 @@
     function render() {
       const { poster, matches, referrals } = data;
       const link = shareUrl(poster.publicId);
+      const live = matches.filter((m) => m.mutual || m.theyClaimed || m.score >= 25);
+      const found = live.some((m) => m.mutual);
       const nodes = [];
 
+      nodes.push(el('span', { class: 'kicker', style: 'color:var(--lime);margin-top:10px' }, 'Your search'));
+      nodes.push(el('h1', { style: 'font-size:clamp(38px,9vw,72px);margin:16px 0 10px' },
+        found ? 'You found your twin.' : live.length ? (live.length === 1 ? '1 possible twin.' : `${live.length} possible twins.`) : 'Still out there.'));
+      nodes.push(el('p', { class: 'lead muted', style: 'margin:0 0 8px' }, live.length
+        ? 'Check how each person describes themself. If their card describes you, tap "That\'s my twin". Contact info unlocks only when you both do.'
+        : 'Nobody with your two artists is here yet. We match them with you the moment they fill in their card, so the more people see your poster, the faster that happens.'));
+      nodes.push(el('div', { class: 'row', style: 'margin:14px 0 8px' },
+        el('button', { class: 'btn ghost sm', onclick: playReveal }, '▶ Replay my reveal'),
+        el('button', { class: 'btn ghost sm', onclick: async (e) => { e.target.textContent = 'Checking…'; await load(); } }, '↻ Check again')));
+
       if (isNew) {
-        nodes.push(el('div', { class: 'card hl' },
-          el('h2', {}, '🔑 Save this page'),
-          el('p', { class: 'muted small' }, 'This is your private link. It is the only way back to your matches. Bookmark it or copy it somewhere safe. Don\'t share it, because it lets anyone accept twins for you.'),
-          el('div', { class: 'share-box' },
+        nodes.push(el('div', { class: 'block line' },
+          el('h3', {}, '🔑 Save your private link'),
+          el('p', { class: 'muted small', style: 'margin:0 0 14px' }, 'It\'s the only way back to your matches. Bookmark it. Don\'t share it, because it lets anyone confirm twins for you.'),
+          el('div', { class: 'linkbox' },
             el('input', { value: location.origin + location.pathname, readonly: true, onclick: (e) => e.target.select() }),
-            el('button', { class: 'btn small', onclick: (e) => copy(location.origin + location.pathname, e.target) }, 'Copy'),
-          ),
-        ));
+            el('button', { class: 'btn lime sm', onclick: (e) => copy(location.origin + location.pathname, e.target) }, 'Copy'))));
       }
 
-      const live = matches.filter((m) => m.mutual || m.theyClaimed || m.score >= 25);
-      if (live.length) {
-        nodes.push(el('h1', { style: 'font-size:38px' }, live.length === 1 ? 'We found 1 possible twin' : `We found ${live.length} possible twins`));
-        nodes.push(el('p', { class: 'muted' }, 'Look at how each person describes themself. If their card describes you, tap "That\'s my twin". Contact info is revealed only when you both do.'));
-        live.forEach((m) => nodes.push(matchCard(m)));
-      } else {
-        nodes.push(el('h1', { style: 'font-size:38px' }, 'Your twin hasn\'t signed up yet'));
-        nodes.push(el('p', { class: 'muted' }, 'Nobody with your two artists is here yet. That doesn\'t mean they don\'t exist, just that they haven\'t found us. We match them with you the moment they fill in their card. Come back to this page to check.'));
-      }
+      live.forEach((m, i) => nodes.push(matchCard(m, i)));
 
-      // ---- spread the word ----
-      const shareText = `My Wrapped twin is out there: they're into ${poster.artist1} + ${poster.artist2}. Is it you? Fill in your twin card and find yours 👇`;
-      nodes.push(el('div', { class: 'card hl' },
-        el('h2', {}, live.length ? 'Help more twins find each other' : 'Send out your poster'),
-        el('p', { class: 'muted small' }, 'Post it on your story or send it to group chats. When your twin opens it, their artists are already filled in and they match with you instantly. Everyone else who joins helps someone else find their twin.'),
-        posterNode(poster),
-        el('div', { class: 'share-box', style: 'margin-bottom:10px' },
+      // ---- share ----
+      const shareText = `My audio twin is out there. We're connected by ${poster.artist1} → ${poster.artist2}. Is it you? 👀`;
+      const share = el('div', { class: 'block t-violet' },
+        el('span', { class: 'kicker' }, live.length ? 'Pass it on' : 'Put up posters'),
+        el('h2', { style: 'margin-top:14px' }, live.length ? 'Help more twins find each other.' : 'Send your poster out.'),
+        el('p', { style: 'margin:0' }, 'Post it on your story. When your twin taps it, their artists are already filled in and you match instantly. Everyone else who joins helps someone find theirs.'),
+        el('div', { class: 'poster-stage', style: 'padding:30px 0' }, wcard(poster)),
+        el('div', { class: 'linkbox', style: 'margin-bottom:12px' },
           el('input', { value: link, readonly: true, onclick: (e) => e.target.select() }),
-          el('button', { class: 'btn small', onclick: (e) => copy(link, e.target) }, 'Copy link'),
-        ),
+          el('button', { class: 'btn lime sm', onclick: (e) => copy(link, e.target) }, 'Copy link')),
         el('div', { class: 'row' },
-          navigator.share && el('button', { class: 'btn pink small', onclick: () => shareNative(link, shareText) }, 'Share…'),
-          el('button', { class: 'btn ghost small', onclick: () => downloadPoster(poster, link) }, 'Download poster image'),
-          el('a', { class: 'btn ghost small', target: '_blank', rel: 'noopener', href: 'https://wa.me/?text=' + encodeURIComponent(shareText + ' ' + link) }, 'WhatsApp'),
-          el('a', { class: 'btn ghost small', target: '_blank', rel: 'noopener', href: 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(shareText) + '&url=' + encodeURIComponent(link) }, 'X'),
-        ),
-        el('p', { class: 'small', style: 'margin:14px 0 0' },
-          referrals ? `🙌 ${referrals} ${referrals === 1 ? 'person has' : 'people have'} joined from your link.` : 'Nobody has joined from your link yet.'),
-      ));
+          el('button', { class: 'btn lime', onclick: () => downloadPoster(poster, link) }, '↓ Story image'),
+          navigator.share && el('button', { class: 'btn', onclick: () => shareNative(link, shareText) }, 'Share…'),
+          el('a', { class: 'btn ghost sm', target: '_blank', rel: 'noopener', href: 'https://wa.me/?text=' + encodeURIComponent(shareText + ' ' + link) }, 'WhatsApp'),
+          el('a', { class: 'btn ghost sm', target: '_blank', rel: 'noopener', href: 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(shareText) + '&url=' + encodeURIComponent(link) }, 'X')),
+        el('p', { style: 'margin:18px 0 0;font-weight:700' },
+          referrals ? `🙌 ${referrals} ${referrals === 1 ? 'person has' : 'people have'} joined from your poster.` : 'Nobody has joined from your poster yet. Be the first to post it.'),
+      );
+      share.prepend(shapes(2));
+      nodes.push(share);
 
       // ---- my card ----
-      nodes.push(el('div', { class: 'card' },
-        el('h2', {}, 'Your card'),
-        el('p', { class: 'small muted', style: 'margin:0' }, `${poster.artist1} + ${poster.artist2}` + (songLine(poster) ? ' · ' + songLine(poster) : '') + (poster.genre ? ' · ' + poster.genre : '')),
-        el('p', { class: 'small', style: 'margin:12px 0 0' }, el('b', {}, 'You:')), facts(poster.me),
-        el('p', { class: 'small', style: 'margin:12px 0 0' }, el('b', {}, 'Your twin, according to your card:')), facts(poster.twin),
-        el('p', { class: 'small muted' }, 'Public wall: ' + (poster.on_wall ? 'pinned' : 'not pinned') + ' · Contact: ' + (poster.contact || 'none')),
-        el('button', { class: 'btn ghost small', onclick: removeMe }, 'Delete my poster'),
+      nodes.push(el('div', { class: 'block line' },
+        el('h3', {}, 'Your card'),
+        el('p', { class: 'muted small', style: 'margin:0' }, [`${poster.artist1} → ${poster.artist2}`, songLine(poster), poster.genre,
+          poster.top_common && `${poster.top_common} top artists in common`, poster.played_more && `played more than ${poster.played_more}`].filter(Boolean).join(' · ')),
+        el('p', { class: 'label', style: 'margin:18px 0 0' }, 'You'), kv(poster.me),
+        el('p', { class: 'label', style: 'margin:18px 0 0' }, 'Your twin, according to your card'), kv(poster.twin),
+        el('p', { class: 'muted small', style: 'margin:16px 0' }, `Public wall: ${poster.on_wall ? 'pinned' : 'not pinned'} · Contact: ${poster.contact || 'none'}`),
+        el('button', { class: 'btn ghost sm', onclick: removeMe }, 'Delete my poster'),
       ));
 
       main.replaceChildren(...nodes);
+
+      // Celebrate a new mutual match once.
+      for (const m of live.filter((x) => x.mutual)) {
+        const key = 'twinradar.celebrated.' + m.publicId;
+        try { if (!localStorage.getItem(key)) { localStorage.setItem(key, '1'); confetti(); } } catch {}
+      }
     }
 
     async function removeMe() {
@@ -155,12 +246,9 @@
       try {
         const blob = await posterBlob(data.poster, link);
         const file = new File([blob], 'my-audio-twin.png', { type: 'image/png' });
-        if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          await navigator.share({ files: [file], text: text + ' ' + link });
-        } else {
-          await navigator.share({ title: 'Find my audio twin', text, url: link });
-        }
-      } catch { /* user cancelled */ }
+        if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], text: text + ' ' + link });
+        else await navigator.share({ title: 'Find my audio twin', text, url: link });
+      } catch { /* cancelled */ }
     }
 
     async function downloadPoster(p, link) {
@@ -169,51 +257,59 @@
       document.body.append(a); a.click(); a.remove();
     }
 
-    // 1080x1920 story-sized poster drawn on a canvas.
-    function posterBlob(p, link) {
-      const W = 1080, H = 1920;
-      const c = document.createElement('canvas');
-      c.width = W; c.height = H;
+    // 1080x1920 story image in the poster's color theme.
+    async function posterBlob(p, link) {
+      const D = 'Unbounded, "Arial Black", sans-serif', B = '"DM Sans", system-ui, sans-serif';
+      await Promise.all(['900 100px Unbounded', '700 40px Unbounded', '700 40px "DM Sans"'].map((f) => document.fonts.load(f).catch(() => {})));
+      const [bg, fg, s1, s2] = PALETTE[themeFor(p.publicId)];
+      const W = 1080, H = 1920, X = 90;
+      const c = document.createElement('canvas'); c.width = W; c.height = H;
       const g = c.getContext('2d');
-      const sans = 'system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
 
-      g.fillStyle = '#0d0d12'; g.fillRect(0, 0, W, H);
-      g.save(); g.translate(W / 2, H / 2); g.rotate(-0.012); g.translate(-W / 2, -H / 2);
-      g.fillStyle = '#f4efe2'; g.fillRect(90, 140, W - 180, 1600);
-      g.restore();
+      g.fillStyle = bg; g.fillRect(0, 0, W, H);
+      g.fillStyle = s1; g.beginPath(); g.arc(1010, 150, 430, 0, 7); g.fill();
+      g.strokeStyle = s2; g.lineWidth = 26;
+      for (const r of [250, 170]) { g.beginPath(); g.arc(1080, 1920, r, 0, 7); g.stroke(); }
+      g.fillStyle = s2; g.beginPath(); g.arc(1080, 1920, 90, 0, 7); g.fill();
 
-      g.fillStyle = '#121212'; g.textAlign = 'center';
-      g.font = `900 190px ${sans}`; g.fillText('MISSING', W / 2, 400);
-      g.font = `700 40px ${sans}`; g.fillText('M Y   A U D I O   T W I N', W / 2, 470);
-      g.font = `500 38px ${sans}`; g.fillStyle = '#6b6658'; g.fillText('Last seen listening to', W / 2, 640);
+      g.fillStyle = fg; g.textBaseline = 'alphabetic';
+      g.beginPath(); g.arc(X + 10, 186, 10, 0, 7); g.fill();
+      g.font = `700 32px ${D}`; g.fillText('A U D I O   T W I N   W A N T E D', X + 36, 198);
+      g.font = `900 210px ${D}`;
+      g.fillText('MISSING', X - 8, 430, W - 2 * X + 16);
+      g.font = `700 56px ${D}`; g.fillText('my audio twin', X, 515);
 
-      g.fillStyle = '#121212';
-      let y = 750;
-      for (const line of wrap(g, `${p.artist1} + ${p.artist2}`, `800 72px ${sans}`, W - 260)) { g.fillText(line, W / 2, y); y += 86; }
+      let y = 760;
+      g.globalAlpha = .7; g.font = `700 34px ${B}`; g.fillText('L A S T   S E E N   B E T W E E N', X, y); g.globalAlpha = 1;
+      y += 100;
+      const drawArtist = (name) => {
+        for (const line of wrap(g, name.toUpperCase(), `900 92px ${D}`, W - 2 * X).slice(0, 2)) { g.fillText(line, X, y); y += 100; }
+      };
+      drawArtist(p.artist1);
+      g.globalAlpha = .7; g.font = `900 64px ${D}`; g.fillText('→', X, y - 10); g.globalAlpha = 1; y += 80;
+      drawArtist(p.artist2);
 
-      const rows = [
-        ['Close to', p.twin.city], ['Age', p.twin.age], ['Star sign', p.twin.sign],
-        ['Usually listens', p.twin.listens], ['Joined', p.twin.joined],
-        ['Into', p.genre], ['Played', songLine(p)],
-      ].filter(([, v]) => v);
-      y += 60;
-      for (const [k, v] of rows) {
-        g.font = `500 44px ${sans}`; g.fillStyle = '#6b6658'; g.textAlign = 'right'; g.fillText(k, 470, y);
-        g.font = `700 44px ${sans}`; g.fillStyle = '#121212'; g.textAlign = 'left';
-        g.fillText(fit(g, String(v), W - 620), 500, y);
-        y += 74;
+      const t = p.twin || {};
+      const pills = [t.city && `📍 ${t.city}`, t.age && `${t.age} y/o`, t.sign && `${SIGN_GLYPH[t.sign] || ''} ${t.sign}`,
+        t.listens && `🎧 ${t.listens}`, t.joined && `since ${fmtJoined(t.joined)}`, p.genre && `#${p.genre}`].filter(Boolean);
+      g.font = `700 38px ${B}`;
+      let px = X; y += 30;
+      for (const text of pills) {
+        const label = fit(g, text, W - 2 * X - 60);
+        const w = g.measureText(label).width + 56;
+        if (px + w > W - X) { px = X; y += 82; }
+        if (y > 1560) break;
+        g.fillStyle = fg; roundRect(g, px, y - 50, w, 70, 35); g.fill();
+        g.fillStyle = bg; g.fillText(label, px + 28, y - 3);
+        px += w + 14;
       }
 
-      g.textAlign = 'center';
-      g.strokeStyle = '#b9b19c'; g.setLineDash([16, 12]); g.lineWidth = 4;
-      g.beginPath(); g.moveTo(150, 1480); g.lineTo(W - 150, 1480); g.stroke();
-      g.font = `800 52px ${sans}`; g.fillStyle = '#121212'; g.fillText('Is this you?', W / 2, 1570);
-      g.font = `500 38px ${sans}`; g.fillText('Fill in your twin card at', W / 2, 1630);
-      g.font = `700 36px ${sans}`; g.fillText(fit(g, link.replace(/^https?:\/\//, ''), W - 260), W / 2, 1685);
-
-      g.fillStyle = '#c6ff3d'; g.font = `800 44px ${sans}`; g.fillText('TwinRadar', W / 2, 1840);
+      g.fillStyle = fg; g.fillRect(X, 1640, 640, 5);
+      g.font = `900 70px ${D}`; g.fillText('IS THIS YOU?', X, 1745);
+      g.font = `700 36px ${B}`; g.fillText(fit(g, 'Find out at ' + link.replace(/^https?:\/\//, ''), 700), X, 1810);
       return new Promise((r) => c.toBlob(r, 'image/png'));
     }
+    function roundRect(g, x, y, w, h, r) { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
     function wrap(g, text, font, max) {
       g.font = font;
       const words = text.split(' '); const lines = []; let line = '';
@@ -222,7 +318,7 @@
         if (g.measureText(t).width > max && line) { lines.push(line); line = w; } else line = t;
       }
       lines.push(line);
-      return lines.slice(0, 3);
+      return lines.map((l) => fit(g, l, max));
     }
     function fit(g, s, max) {
       if (g.measureText(s).width <= max) return s;
@@ -230,9 +326,8 @@
       return s + '…';
     }
 
-    load();
-    // Check for new twins while the page is open.
-    setInterval(() => { if (!document.hidden) load(); }, 60000);
+    load().then((ok) => { if (ok && isNew) playReveal(); });
+    setInterval(() => { if (!document.hidden && !document.querySelector('.reveal')) load(); }, 60000);
   </script>
 </body>
 </html>

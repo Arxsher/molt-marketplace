@@ -9,13 +9,14 @@ Fan-made, not affiliated with Spotify.
 
 ## How matching works
 
-Your twin card names **two artists you both love** and describes your twin.
-Your twin's card names the **same two artists** and describes **you**.
+Your "how you're connected" card shows **From → To** (two artists), and your twin card describes your twin.
+Your twin's cards show the **same two artists** (and the same "top artists in common" / "played more than"
+numbers) and describe **you**.
 
 So for two people A and B:
 
 1. **Required:** same artist pair (order, case, accents, punctuation, a leading "The" and small typos are ignored).
-2. **Shared stuff:** same song / genre adds points, and a different song costs points.
+2. **Shared stuff:** same song, genre, "top artists in common" and "played more than" add points; a mismatch costs points.
 3. **Cross-check both ways:** what A's card says about the twin (city, age ±1, star sign,
    listening time, year joined) is compared with how B describes themself, and the other way round.
 
@@ -37,6 +38,13 @@ People can delete their poster (and every claim on it) from their private page.
 - No match → you get a public poster link `/t/:id` plus a 1080×1920 story image, and Share / WhatsApp / X buttons.
 - Opening the link pre-fills the visitor's artists. If they are the twin, they match instantly.
 - Each poster tracks how many people joined through its link (`ref_public_id`).
+
+## Design
+
+Bold color blocks (lime, pink, violet, orange, cyan), Unbounded display type, drifting glow + film grain.
+- `/new` is a 4-slide story with progress bars (connects you → their card → about you → contact).
+- After submitting, a full-screen, tap-through **reveal** plays: searched N cards → K share your artists → your top match (or "put up posters").
+- Every poster gets its own color theme (from its id), on the site and in the 1080×1920 story image.
 
 ## Run it
 

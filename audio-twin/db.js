@@ -24,20 +24,22 @@ function open(file) {
       genre           TEXT,
       song            TEXT,
       song_artist     TEXT,
+      top_common      INTEGER,                -- "top artists in common" number
+      played_more     INTEGER,                -- "played more than" number
 
       -- about you (so your twin can recognise you)
       me_city         TEXT,
       me_age          INTEGER,
       me_sign         TEXT,
       me_listens      TEXT,
-      me_joined       INTEGER,
+      me_joined       TEXT,                   -- 'YYYY-MM' or 'YYYY'
 
       -- what your card says about your twin
       twin_city       TEXT,
       twin_age        INTEGER,
       twin_sign       TEXT,
       twin_listens    TEXT,
-      twin_joined     INTEGER,
+      twin_joined     TEXT,
 
       -- revealed only after BOTH sides confirm
       contact         TEXT,

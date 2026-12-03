@@ -66,6 +66,21 @@ function artistsMatch(p, q) {
   return straight || crossed;
 }
 
+// "2020-05" vs "2020-05" or "2020" vs "2020-05": compare as precisely as both allow.
+function sameJoined(a, b) {
+  a = String(a); b = String(b);
+  return a.length === 7 && b.length === 7 ? a === b : a.slice(0, 4) === b.slice(0, 4);
+}
+
+// "Berlin" vs "Berlin, Germany" vs "berlin germany": compare the city part.
+function sameCity(a, b) {
+  const city = (v) => normalize(String(v).split(',')[0]);
+  const [x, y] = [city(a), city(b)];
+  if (!x || !y) return false;
+  const [full1, full2] = [normalize(a), normalize(b)];
+  return similarity(x, y) >= 0.8 || full1.startsWith(y + ' ') || full2.startsWith(x + ' ');
+}
+
 function has(v) {
   return v !== null && v !== undefined && v !== '';
 }
@@ -94,12 +109,10 @@ function describeFit(searcher, candidate) {
     (a, b) => normalize(a) === normalize(b), 12);
   check('age', searcher.twin_age, candidate.me_age, 6,
     (a, b) => Math.abs(Number(a) - Number(b)) <= 1, 10);
-  check('city', searcher.twin_city, candidate.me_city, 6,
-    (a, b) => similarity(a, b) >= 0.8, 2); // "close to" is fuzzy, small penalty
+  check('city', searcher.twin_city, candidate.me_city, 6, sameCity, 2); // "close to" is fuzzy, small penalty
   check('listening time', searcher.twin_listens, candidate.me_listens, 4,
     (a, b) => normalize(a) === normalize(b), 4);
-  check('joined', searcher.twin_joined, candidate.me_joined, 4,
-    (a, b) => Number(a) === Number(b), 8);
+  check('joined', searcher.twin_joined, candidate.me_joined, 4, sameJoined, 8);
 
   return { points, max, hits, conflicts };
 }
@@ -128,6 +141,15 @@ function score(searcher, candidate) {
   // Both cards show the same shared song and genre.
   shared('song', searcher.song, candidate.song, 15, 15);
   shared('genre', searcher.genre, candidate.genre, 5, 5);
+  // Numbers printed on both cards.
+  const sameNumber = (label, a, b, weight) => {
+    if (!has(a) || !has(b)) return;
+    max += weight;
+    if (Number(a) === Number(b)) { points += weight; hits.push(label); }
+    else { points -= weight; conflicts.push(label); }
+  };
+  sameNumber('artists in common', searcher.top_common, candidate.top_common, 8);
+  sameNumber('play count', searcher.played_more, candidate.played_more, 8);
 
   // Cross-check both directions.
   const there = describeFit(searcher, candidate);

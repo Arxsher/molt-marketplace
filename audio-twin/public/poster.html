@@ -3,46 +3,49 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0a10">
   <title>Missing: my audio twin · TwinRadar</title>
-  <meta name="description" content="Someone is looking for their Wrapped listening twin. Is it you?">
+  <meta name="description" content="Someone is looking for their listening twin. Is it you?">
   <meta property="og:title" content="Missing: my audio twin">
-  <meta property="og:description" content="Someone is looking for their Wrapped listening twin. Is it you?">
+  <meta property="og:description" content="Someone is looking for their listening twin. Is it you?">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <div class="wrap">
+  <div class="wrap narrow">
     <header class="top">
-      <a class="logo" href="/">Twin<span>Radar</span></a>
+      <a class="logo" href="/"><svg viewBox="0 0 34 22" aria-hidden="true"><circle cx="11" cy="11" r="10" fill="#ff4da6"/><circle cx="23" cy="11" r="10" fill="#6c4bff" style="mix-blend-mode:screen"/></svg>TwinRadar</a>
       <nav><a href="/wall">The wall</a></nav>
     </header>
-
     <main id="main"><p class="muted">Loading poster…</p></main>
-
-    <footer>Fan-made. Not affiliated with Spotify.</footer>
+    <footer>Fan-made, not affiliated with Spotify.</footer>
   </div>
   <script src="/common.js"></script>
   <script>
     const publicId = location.pathname.split('/').pop();
     const main = document.getElementById('main');
     api('/api/posters/' + encodeURIComponent(publicId)).then((p) => {
-      document.title = `Missing: a ${p.artist1} + ${p.artist2} listener · TwinRadar`;
+      document.title = `Missing: a ${p.artist1} → ${p.artist2} listener · TwinRadar`;
+      const href = '/new?ref=' + encodeURIComponent(p.publicId);
+      const yes = el('div', { class: 'block t-lime enter' },
+        el('span', { class: 'kicker' }, 'Is this you?'),
+        el('h2', { style: 'margin-top:14px' }, `Connected by ${p.artist1} → ${p.artist2}?`),
+        el('p', { style: 'margin:0 0 22px' }, "If your Wrapped twin card shows the same two artists, fill it in. If you're their twin, you'll match on the spot."),
+        el('a', { class: 'btn dark big', href }, 'That might be me →'));
+      yes.prepend(shapes(1));
+      const no = el('div', { class: 'block t-pink' },
+        el('span', { class: 'kicker' }, 'Not you?'),
+        el('h2', { style: 'margin-top:14px' }, 'You have a twin too.'),
+        el('p', { style: 'margin:0 0 22px' }, 'Fill in your own card. Every person who joins makes it more likely that everyone finds theirs.'),
+        el('a', { class: 'btn dark', href }, 'Find my own twin'));
+      no.prepend(shapes(3));
       main.replaceChildren(
-        el('h1', { style: 'font-size:38px' }, 'Someone is looking for their audio twin'),
-        el('p', { class: 'muted' }, 'This is what their Wrapped card says about their twin. Does it sound like you?'),
-        posterNode(p),
-        el('div', { class: 'card hl' },
-          el('h2', {}, 'Is this you?'),
-          el('p', { class: 'muted small' }, `If your Wrapped twin card also says ${p.artist1} + ${p.artist2}, fill it in. If you're their twin, you'll match straight away.`),
-          el('a', { class: 'btn', href: '/new?ref=' + encodeURIComponent(p.publicId) }, "That might be me →"),
-        ),
-        el('div', { class: 'card' },
-          el('h2', {}, 'Not you?'),
-          el('p', { class: 'muted small' }, 'You have a twin too. Fill in your own card. Every person who joins makes it more likely that everyone finds theirs.'),
-          el('a', { class: 'btn ghost', href: '/new?ref=' + encodeURIComponent(p.publicId) }, 'Find my own twin'),
-        ),
+        el('span', { class: 'kicker', style: 'color:var(--lime);margin-top:10px' }, 'Someone is looking for their twin'),
+        el('h1', { style: 'font-size:clamp(38px,9vw,72px);margin:16px 0 4px' }, 'Have you seen this listener?'),
+        el('div', { class: 'poster-stage', style: 'padding:34px 0' }, wcard(p)),
+        yes, no,
       );
     }).catch((e) => {
-      main.replaceChildren(el('div', { class: 'error' }, e.message), el('a', { class: 'btn', href: '/new' }, 'Find my twin'));
+      main.replaceChildren(el('div', { class: 'error' }, e.message), el('a', { class: 'btn lime', href: '/new' }, 'Find my twin'));
     });
   </script>
 </body>

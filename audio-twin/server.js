@@ -4,11 +4,11 @@ const crypto = require('node:crypto');
 const path = require('node:path');
 const express = require('express');
 const { open } = require('./db');
-const { normalize, artistPair, rank, score } = require('./matching');
+const { normalize, artistPair, artistsMatch, rank, score } = require('./matching');
 
 const SIGNS = ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra',
   'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'];
-const LISTENS = ['in the morning', 'in the afternoon', 'in the evening', 'late at night'];
+const LISTENS = ['Morning', 'Afternoon', 'Evening', 'Night'];
 
 // ---------- helpers ----------
 
@@ -24,6 +24,12 @@ function int(v, min, max) {
   const n = Number.parseInt(v, 10);
   return Number.isFinite(n) && n >= min && n <= max ? n : null;
 }
+function month(v) {
+  const s = str(v, 7);
+  if (!s || !/^\d{4}(-(0[1-9]|1[0-2]))?$/.test(s)) return null;
+  const y = Number(s.slice(0, 4));
+  return y >= 2006 && y <= new Date().getFullYear() ? s : null;
+}
 function oneOf(v, list) {
   const s = str(v, 40);
   if (!s) return null;
@@ -31,25 +37,26 @@ function oneOf(v, list) {
 }
 
 function validate(body) {
-  const year = new Date().getFullYear();
   const p = {
     artist1: str(body.artist1, 80),
     artist2: str(body.artist2, 80),
     genre: str(body.genre, 60),
     song: str(body.song, 120),
     song_artist: str(body.song_artist, 80),
+    top_common: int(body.top_common, 0, 500),
+    played_more: int(body.played_more, 0, 100000),
 
     me_city: str(body.me_city, 80),
     me_age: int(body.me_age, 13, 120),
     me_sign: oneOf(body.me_sign, SIGNS),
     me_listens: oneOf(body.me_listens, LISTENS),
-    me_joined: int(body.me_joined, 2006, year),
+    me_joined: month(body.me_joined),
 
     twin_city: str(body.twin_city, 80),
     twin_age: int(body.twin_age, 13, 120),
     twin_sign: oneOf(body.twin_sign, SIGNS),
     twin_listens: oneOf(body.twin_listens, LISTENS),
-    twin_joined: int(body.twin_joined, 2006, year),
+    twin_joined: month(body.twin_joined),
 
     contact: str(body.contact, 120),
     note: str(body.note, 280),
@@ -57,7 +64,7 @@ function validate(body) {
     ref_public_id: str(body.ref, 20),
   };
   const errors = [];
-  if (!p.artist1 || !p.artist2) errors.push('Both artists you have in common are required.');
+  if (!p.artist1 || !p.artist2) errors.push('Both artists (From and To) are required.');
   else if (normalize(p.artist1) === normalize(p.artist2)) errors.push('The two artists must be different.');
   if (!body.over16) errors.push('You must be 16 or older.');
   return { p, errors };
@@ -84,6 +91,8 @@ function publicView(p) {
     genre: p.genre,
     song: p.song,
     song_artist: p.song_artist,
+    top_common: p.top_common,
+    played_more: p.played_more,
     twin: {
       city: p.twin_city, age: p.twin_age, sign: p.twin_sign,
       listens: p.twin_listens, joined: p.twin_joined,
@@ -121,11 +130,11 @@ function createApp({ dbFile = process.env.DB_FILE || path.join(__dirname, 'data'
   const q = {
     insert: db.prepare(`INSERT INTO posters (
       public_id, token, artist1, artist2, a1_norm, a2_norm, genre, song, song_artist,
-      me_city, me_age, me_sign, me_listens, me_joined,
+      top_common, played_more, me_city, me_age, me_sign, me_listens, me_joined,
       twin_city, twin_age, twin_sign, twin_listens, twin_joined,
       contact, note, on_wall, ref_public_id)
       VALUES (:public_id, :token, :artist1, :artist2, :a1_norm, :a2_norm, :genre, :song, :song_artist,
-      :me_city, :me_age, :me_sign, :me_listens, :me_joined,
+      :top_common, :played_more, :me_city, :me_age, :me_sign, :me_listens, :me_joined,
       :twin_city, :twin_age, :twin_sign, :twin_listens, :twin_joined,
       :contact, :note, :on_wall, :ref_public_id)`),
     byToken: db.prepare('SELECT * FROM posters WHERE token = ?'),
@@ -153,7 +162,9 @@ function createApp({ dbFile = process.env.DB_FILE || path.join(__dirname, 'data'
 
   function matchesFor(me) {
     const [x, y] = [me.a1_norm, me.a2_norm];
-    const ranked = rank(me, q.candidates.all({ id: me.id, x, y }));
+    const pool = q.candidates.all({ id: me.id, x, y });
+    const sameArtists = pool.filter((c) => artistsMatch(me, c)).length;
+    const ranked = rank(me, pool);
     const mine = new Set(q.myClaims.all(me.id).map((r) => r.target_id));
     const onMe = new Set(q.claimsOnMe.all(me.id).map((r) => r.claimer_id));
 
@@ -168,7 +179,7 @@ function createApp({ dbFile = process.env.DB_FILE || path.join(__dirname, 'data'
       ranked.push({ candidate: c, result: score(me, c) || { score: 0, confidence: 'long shot', hits: [], conflicts: [] } });
     }
 
-    return ranked.map(({ candidate: c, result }) => {
+    const list = ranked.map(({ candidate: c, result }) => {
       const youClaimed = mine.has(c.id);
       const theyClaimed = onMe.has(c.id);
       const mutual = youClaimed && theyClaimed;
@@ -183,6 +194,7 @@ function createApp({ dbFile = process.env.DB_FILE || path.join(__dirname, 'data'
         note: mutual ? c.note : undefined,
       };
     }).sort((a, b) => (b.mutual - a.mutual) || (b.theyClaimed - a.theyClaimed) || (b.score - a.score));
+    return { list, sameArtists };
   }
 
   function owner(req, res) {
@@ -206,17 +218,20 @@ function createApp({ dbFile = process.env.DB_FILE || path.join(__dirname, 'data'
     const row = { ...p, a1_norm, a2_norm, public_id: id(6), token: id(24) };
     q.insert.run(row);
     const me = q.byToken.get(row.token);
-    res.status(201).json({ token: me.token, publicId: me.public_id, matches: matchesFor(me).length });
+    res.status(201).json({ token: me.token, publicId: me.public_id, matches: matchesFor(me).list.length });
   });
 
   app.get('/api/me/:token', (req, res) => {
     const me = owner(req, res);
     if (!me) return;
     q.touch.run(me.id);
+    const { list, sameArtists } = matchesFor(me);
     res.json({
       poster: { ...candidateView(me), contact: me.contact, note: me.note, on_wall: !!me.on_wall },
       referrals: q.referrals.get(me.public_id).n,
-      matches: matchesFor(me),
+      searched: q.count.get().n - 1,
+      sameArtists,
+      matches: list,
     });
   });
 

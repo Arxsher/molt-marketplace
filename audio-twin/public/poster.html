@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Missing: my audio twin · TwinRadar</title>
+  <meta name="description" content="Someone is looking for their Wrapped listening twin. Is it you?">
+  <meta property="og:title" content="Missing: my audio twin">
+  <meta property="og:description" content="Someone is looking for their Wrapped listening twin. Is it you?">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <a class="logo" href="/">Twin<span>Radar</span></a>
+      <nav><a href="/wall">The wall</a></nav>
+    </header>
+
+    <main id="main"><p class="muted">Loading poster…</p></main>
+
+    <footer>Fan-made. Not affiliated with Spotify.</footer>
+  </div>
+  <script src="/common.js"></script>
+  <script>
+    const publicId = location.pathname.split('/').pop();
+    const main = document.getElementById('main');
+    api('/api/posters/' + encodeURIComponent(publicId)).then((p) => {
+      document.title = `Missing: a ${p.artist1} + ${p.artist2} listener · TwinRadar`;
+      main.replaceChildren(
+        el('h1', { style: 'font-size:38px' }, 'Someone is looking for their audio twin'),
+        el('p', { class: 'muted' }, 'This is what their Wrapped card says about their twin. Does it sound like you?'),
+        posterNode(p),
+        el('div', { class: 'card hl' },
+          el('h2', {}, 'Is this you?'),
+          el('p', { class: 'muted small' }, `If your Wrapped twin card also says ${p.artist1} + ${p.artist2}, fill it in. If you're their twin, you'll match straight away.`),
+          el('a', { class: 'btn', href: '/new?ref=' + encodeURIComponent(p.publicId) }, "That might be me →"),
+        ),
+        el('div', { class: 'card' },
+          el('h2', {}, 'Not you?'),
+          el('p', { class: 'muted small' }, 'You have a twin too. Fill in your own card. Every person who joins makes it more likely that everyone finds theirs.'),
+          el('a', { class: 'btn ghost', href: '/new?ref=' + encodeURIComponent(p.publicId) }, 'Find my own twin'),
+        ),
+      );
+    }).catch((e) => {
+      main.replaceChildren(el('div', { class: 'error' }, e.message), el('a', { class: 'btn', href: '/new' }, 'Find my twin'));
+    });
+  </script>
+</body>
+</html>

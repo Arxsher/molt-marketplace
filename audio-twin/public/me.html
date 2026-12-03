@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>My search · TwinRadar</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <a class="logo" href="/">Twin<span>Radar</span></a>
+      <nav><a href="/wall">The wall</a></nav>
+    </header>
+
+    <main id="main"><p class="muted">Loading your search…</p></main>
+
+    <footer>Fan-made. Not affiliated with Spotify.</footer>
+  </div>
+  <script src="/common.js"></script>
+  <script>
+    const token = location.pathname.split('/').pop();
+    const isNew = new URLSearchParams(location.search).has('new');
+    const main = document.getElementById('main');
+    let data;
+
+    async function load() {
+      try {
+        data = await api('/api/me/' + encodeURIComponent(token));
+        render();
+      } catch (e) {
+        main.replaceChildren(el('div', { class: 'error' }, e.message), el('a', { class: 'btn', href: '/new' }, 'Start a new search'));
+      }
+    }
+
+    async function claim(m, yes) {
+      try {
+        await api(`/api/me/${encodeURIComponent(token)}/claim/${encodeURIComponent(m.publicId)}`, { method: yes ? 'POST' : 'DELETE' });
+        await load();
+      } catch (e) { alert(e.message); }
+    }
+
+    function matchCard(m) {
+      const badgeClass = m.confidence === 'very likely' ? 'very' : m.confidence === 'possible' ? 'possible' : 'long';
+      const card = el('div', { class: 'card' + (m.mutual || m.theyClaimed ? ' hl' : '') },
+        el('div', { class: 'match-head' },
+          el('div', {},
+            m.mutual ? el('span', { class: 'badge very' }, "It's a match") :
+              m.theyClaimed ? el('span', { class: 'badge pink' }, 'They think you are their twin') :
+              el('span', { class: 'badge ' + badgeClass }, m.confidence),
+            el('h2', { style: 'margin-top:8px' }, `${m.artist1} + ${m.artist2}`),
+            songLine(m) && el('p', { class: 'muted small', style: 'margin:0' }, songLine(m)),
+          ),
+          el('div', { class: 'score' }, `${m.score}%`),
+        ),
+        el('div', { class: 'chips' },
+          m.hits.map((h) => el('span', { class: 'chip good' }, '✓ ' + h)),
+          m.conflicts.map((c) => el('span', { class: 'chip bad' }, '✗ ' + c)),
+        ),
+        el('p', { class: 'small', style: 'margin:14px 0 0' }, el('b', {}, 'This person:')),
+        facts(m.me),
+        el('p', { class: 'small', style: 'margin:14px 0 0' }, el('b', {}, 'Their card says their twin (you?) is:')),
+        facts(m.twin),
+      );
+
+      if (m.mutual) {
+        card.append(el('div', { class: 'ok' },
+          el('b', {}, 'You both said "that\'s me" 🎉'),
+          el('p', { style: 'margin:8px 0 0' }, 'Reach them at: ', el('b', {}, m.contact || '(they didn\'t leave contact info)')),
+          m.note && el('p', { style: 'margin:8px 0 0' }, 'Their note: ', el('i', {}, m.note)),
+        ));
+        card.append(el('button', { class: 'btn ghost small', onclick: () => claim(m, false) }, 'Not them after all'));
+      } else if (m.youClaimed) {
+        card.append(el('p', { class: 'muted small' }, 'You said this is your twin. We\'re waiting for them to confirm. Their contact info appears here once they do.'));
+        card.append(el('button', { class: 'btn ghost small', onclick: () => claim(m, false) }, 'Undo'));
+      } else {
+        card.append(el('div', { class: 'row', style: 'margin-top:14px' },
+          el('button', { class: 'btn small', onclick: () => claim(m, true) }, "That's my twin"),
+        ));
+      }
+      return card;
+    }
+
+    function render() {
+      const { poster, matches, referrals } = data;
+      const link = shareUrl(poster.publicId);
+      const nodes = [];
+
+      if (isNew) {
+        nodes.push(el('div', { class: 'card hl' },
+          el('h2', {}, '🔑 Save this page'),
+          el('p', { class: 'muted small' }, 'This is your private link. It is the only way back to your matches. Bookmark it or copy it somewhere safe. Don\'t share it, because it lets anyone accept twins for you.'),
+          el('div', { class: 'share-box' },
+            el('input', { value: location.origin + location.pathname, readonly: true, onclick: (e) => e.target.select() }),
+            el('button', { class: 'btn small', onclick: (e) => copy(location.origin + location.pathname, e.target) }, 'Copy'),
+          ),
+        ));
+      }
+
+      const live = matches.filter((m) => m.mutual || m.theyClaimed || m.score >= 25);
+      if (live.length) {
+        nodes.push(el('h1', { style: 'font-size:38px' }, live.length === 1 ? 'We found 1 possible twin' : `We found ${live.length} possible twins`));
+        nodes.push(el('p', { class: 'muted' }, 'Look at how each person describes themself. If their card describes you, tap "That\'s my twin". Contact info is revealed only when you both do.'));
+        live.forEach((m) => nodes.push(matchCard(m)));
+      } else {
+        nodes.push(el('h1', { style: 'font-size:38px' }, 'Your twin hasn\'t signed up yet'));
+        nodes.push(el('p', { class: 'muted' }, 'Nobody with your two artists is here yet. That doesn\'t mean they don\'t exist, just that they haven\'t found us. We match them with you the moment they fill in their card. Come back to this page to check.'));
+      }
+
+      // ---- spread the word ----
+      const shareText = `My Wrapped twin is out there: they're into ${poster.artist1} + ${poster.artist2}. Is it you? Fill in your twin card and find yours 👇`;
+      nodes.push(el('div', { class: 'card hl' },
+        el('h2', {}, live.length ? 'Help more twins find each other' : 'Send out your poster'),
+        el('p', { class: 'muted small' }, 'Post it on your story or send it to group chats. When your twin opens it, their artists are already filled in and they match with you instantly. Everyone else who joins helps someone else find their twin.'),
+        posterNode(poster),
+        el('div', { class: 'share-box', style: 'margin-bottom:10px' },
+          el('input', { value: link, readonly: true, onclick: (e) => e.target.select() }),
+          el('button', { class: 'btn small', onclick: (e) => copy(link, e.target) }, 'Copy link'),
+        ),
+        el('div', { class: 'row' },
+          navigator.share && el('button', { class: 'btn pink small', onclick: () => shareNative(link, shareText) }, 'Share…'),
+          el('button', { class: 'btn ghost small', onclick: () => downloadPoster(poster, link) }, 'Download poster image'),
+          el('a', { class: 'btn ghost small', target: '_blank', rel: 'noopener', href: 'https://wa.me/?text=' + encodeURIComponent(shareText + ' ' + link) }, 'WhatsApp'),
+          el('a', { class: 'btn ghost small', target: '_blank', rel: 'noopener', href: 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(shareText) + '&url=' + encodeURIComponent(link) }, 'X'),
+        ),
+        el('p', { class: 'small', style: 'margin:14px 0 0' },
+          referrals ? `🙌 ${referrals} ${referrals === 1 ? 'person has' : 'people have'} joined from your link.` : 'Nobody has joined from your link yet.'),
+      ));
+
+      // ---- my card ----
+      nodes.push(el('div', { class: 'card' },
+        el('h2', {}, 'Your card'),
+        el('p', { class: 'small muted', style: 'margin:0' }, `${poster.artist1} + ${poster.artist2}` + (songLine(poster) ? ' · ' + songLine(poster) : '') + (poster.genre ? ' · ' + poster.genre : '')),
+        el('p', { class: 'small', style: 'margin:12px 0 0' }, el('b', {}, 'You:')), facts(poster.me),
+        el('p', { class: 'small', style: 'margin:12px 0 0' }, el('b', {}, 'Your twin, according to your card:')), facts(poster.twin),
+        el('p', { class: 'small muted' }, 'Public wall: ' + (poster.on_wall ? 'pinned' : 'not pinned') + ' · Contact: ' + (poster.contact || 'none')),
+        el('button', { class: 'btn ghost small', onclick: removeMe }, 'Delete my poster'),
+      ));
+
+      main.replaceChildren(...nodes);
+    }
+
+    async function removeMe() {
+      if (!confirm('Delete your poster and all your matches? This cannot be undone.')) return;
+      await api('/api/me/' + encodeURIComponent(token), { method: 'DELETE' });
+      try {
+        const list = JSON.parse(localStorage.getItem('twinradar.tokens') || '[]').filter((t) => t !== token);
+        localStorage.setItem('twinradar.tokens', JSON.stringify(list));
+      } catch {}
+      location.href = '/';
+    }
+
+    async function shareNative(link, text) {
+      try {
+        const blob = await posterBlob(data.poster, link);
+        const file = new File([blob], 'my-audio-twin.png', { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], text: text + ' ' + link });
+        } else {
+          await navigator.share({ title: 'Find my audio twin', text, url: link });
+        }
+      } catch { /* user cancelled */ }
+    }
+
+    async function downloadPoster(p, link) {
+      const blob = await posterBlob(p, link);
+      const a = el('a', { href: URL.createObjectURL(blob), download: 'my-audio-twin.png' });
+      document.body.append(a); a.click(); a.remove();
+    }
+
+    // 1080x1920 story-sized poster drawn on a canvas.
+    function posterBlob(p, link) {
+      const W = 1080, H = 1920;
+      const c = document.createElement('canvas');
+      c.width = W; c.height = H;
+      const g = c.getContext('2d');
+      const sans = 'system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
+
+      g.fillStyle = '#0d0d12'; g.fillRect(0, 0, W, H);
+      g.save(); g.translate(W / 2, H / 2); g.rotate(-0.012); g.translate(-W / 2, -H / 2);
+      g.fillStyle = '#f4efe2'; g.fillRect(90, 140, W - 180, 1600);
+      g.restore();
+
+      g.fillStyle = '#121212'; g.textAlign = 'center';
+      g.font = `900 190px ${sans}`; g.fillText('MISSING', W / 2, 400);
+      g.font = `700 40px ${sans}`; g.fillText('M Y   A U D I O   T W I N', W / 2, 470);
+      g.font = `500 38px ${sans}`; g.fillStyle = '#6b6658'; g.fillText('Last seen listening to', W / 2, 640);
+
+      g.fillStyle = '#121212';
+      let y = 750;
+      for (const line of wrap(g, `${p.artist1} + ${p.artist2}`, `800 72px ${sans}`, W - 260)) { g.fillText(line, W / 2, y); y += 86; }
+
+      const rows = [
+        ['Close to', p.twin.city], ['Age', p.twin.age], ['Star sign', p.twin.sign],
+        ['Usually listens', p.twin.listens], ['Joined', p.twin.joined],
+        ['Into', p.genre], ['Played', songLine(p)],
+      ].filter(([, v]) => v);
+      y += 60;
+      for (const [k, v] of rows) {
+        g.font = `500 44px ${sans}`; g.fillStyle = '#6b6658'; g.textAlign = 'right'; g.fillText(k, 470, y);
+        g.font = `700 44px ${sans}`; g.fillStyle = '#121212'; g.textAlign = 'left';
+        g.fillText(fit(g, String(v), W - 620), 500, y);
+        y += 74;
+      }
+
+      g.textAlign = 'center';
+      g.strokeStyle = '#b9b19c'; g.setLineDash([16, 12]); g.lineWidth = 4;
+      g.beginPath(); g.moveTo(150, 1480); g.lineTo(W - 150, 1480); g.stroke();
+      g.font = `800 52px ${sans}`; g.fillStyle = '#121212'; g.fillText('Is this you?', W / 2, 1570);
+      g.font = `500 38px ${sans}`; g.fillText('Fill in your twin card at', W / 2, 1630);
+      g.font = `700 36px ${sans}`; g.fillText(fit(g, link.replace(/^https?:\/\//, ''), W - 260), W / 2, 1685);
+
+      g.fillStyle = '#c6ff3d'; g.font = `800 44px ${sans}`; g.fillText('TwinRadar', W / 2, 1840);
+      return new Promise((r) => c.toBlob(r, 'image/png'));
+    }
+    function wrap(g, text, font, max) {
+      g.font = font;
+      const words = text.split(' '); const lines = []; let line = '';
+      for (const w of words) {
+        const t = line ? line + ' ' + w : w;
+        if (g.measureText(t).width > max && line) { lines.push(line); line = w; } else line = t;
+      }
+      lines.push(line);
+      return lines.slice(0, 3);
+    }
+    function fit(g, s, max) {
+      if (g.measureText(s).width <= max) return s;
+      while (s.length > 1 && g.measureText(s + '…').width > max) s = s.slice(0, -1);
+      return s + '…';
+    }
+
+    load();
+    // Check for new twins while the page is open.
+    setInterval(() => { if (!document.hidden) load(); }, 60000);
+  </script>
+</body>
+</html>

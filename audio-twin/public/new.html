@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Find my twin · TwinRadar</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <a class="logo" href="/">Twin<span>Radar</span></a>
+      <nav><a href="/wall">The wall</a></nav>
+    </header>
+
+    <main>
+      <h1 style="font-size:40px">Fill in your twin card</h1>
+      <p class="muted">Copy what your Wrapped twin card says. Leave anything blank that your card doesn't show.
+        The two artists matter most because that's how we recognise your twin.</p>
+
+      <div id="ref-banner" class="card hl hidden">
+        <b>You came from someone's poster.</b>
+        <p class="muted small" style="margin:6px 0 0">If their card describes you, fill in yours. If you're their twin, you'll match straight away.</p>
+        <div id="ref-poster"></div>
+      </div>
+
+      <form id="form" novalidate>
+        <div class="card">
+          <fieldset>
+            <legend>What connects you</legend>
+            <p class="muted small">This part is on both your card and your twin's card.</p>
+            <div class="grid">
+              <label><span>Artist in common #1 <b class="req">*</b></span><input name="artist1" required maxlength="80" autocomplete="off" placeholder="e.g. Tame Impala"></label>
+              <label><span>Artist in common #2 <b class="req">*</b></span><input name="artist2" required maxlength="80" autocomplete="off" placeholder="e.g. Clairo"></label>
+              <label><span>Shared genre</span><input name="genre" maxlength="60" autocomplete="off"></label>
+              <label><span>Song you both played</span><input name="song" maxlength="120" autocomplete="off"></label>
+              <label><span>Song by</span><input name="song_artist" maxlength="80" autocomplete="off"></label>
+            </div>
+          </fieldset>
+        </div>
+
+        <div class="card">
+          <fieldset>
+            <legend>What your card says about your twin</legend>
+            <div class="grid">
+              <label><span>Close to (city)</span><input name="twin_city" maxlength="80" autocomplete="off"></label>
+              <label><span>Age</span><input name="twin_age" type="number" min="13" max="120" inputmode="numeric"></label>
+              <label><span>Star sign</span><select name="twin_sign" data-signs></select></label>
+              <label><span>Usually listens</span><select name="twin_listens" data-listens></select></label>
+              <label><span>Joined (year)</span><input name="twin_joined" type="number" min="2006" inputmode="numeric"></label>
+            </div>
+          </fieldset>
+        </div>
+
+        <div class="card">
+          <fieldset>
+            <legend>About you</legend>
+            <p class="muted small">Your twin's card describes you, so these details let us check the match in both directions.
+              Only people whose card shares your two artists can see this. It never goes on the public wall.</p>
+            <div class="grid">
+              <label><span>City you're close to</span><input name="me_city" maxlength="80" autocomplete="off"></label>
+              <label><span>Your age</span><input name="me_age" type="number" min="13" max="120" inputmode="numeric"></label>
+              <label><span>Your star sign</span><select name="me_sign" data-signs></select></label>
+              <label><span>You usually listen</span><select name="me_listens" data-listens></select></label>
+              <label><span>You joined Spotify (year)</span><input name="me_joined" type="number" min="2006" inputmode="numeric"></label>
+            </div>
+          </fieldset>
+        </div>
+
+        <div class="card">
+          <fieldset>
+            <legend>If they turn up <span class="muted small">(optional)</span></legend>
+            <p class="muted small">Shown <b>only</b> to your twin, and only after you have <b>both</b> said "that's me".</p>
+            <div class="grid" style="grid-template-columns:1fr">
+              <label><span>Where can your twin reach you?</span><input name="contact" maxlength="120" placeholder="e.g. @yourhandle on Instagram" autocomplete="off"></label>
+              <label><span>A note for them</span><textarea name="note" maxlength="280"></textarea></label>
+            </div>
+          </fieldset>
+        </div>
+
+        <label class="check"><input type="checkbox" name="on_wall" checked>
+          <span>Pin my poster on the public wall. The wall only shows what your card says about your twin, never your contact, note or "about you".</span></label>
+        <label class="check"><input type="checkbox" name="over16" required> <span>I am 16 or older <b class="req">*</b></span></label>
+
+        <div id="err" class="error hidden" role="alert"></div>
+        <button class="btn" type="submit" style="margin-top:12px">Search for my twin →</button>
+      </form>
+    </main>
+
+    <footer>Fan-made. Not affiliated with Spotify.</footer>
+  </div>
+  <script src="/common.js"></script>
+  <script>
+    const SIGNS = ['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
+    const LISTENS = ['in the morning','in the afternoon','in the evening','late at night'];
+    const fill = (sel, list) => sel.append(el('option', { value: '' }, '—'), ...list.map((v) => el('option', { value: v }, v)));
+    document.querySelectorAll('[data-signs]').forEach((s) => fill(s, SIGNS));
+    document.querySelectorAll('[data-listens]').forEach((s) => fill(s, LISTENS));
+    const thisYear = new Date().getFullYear();
+    document.querySelectorAll('input[name$="_joined"]').forEach((i) => (i.max = thisYear));
+
+    const ref = new URLSearchParams(location.search).get('ref');
+    if (ref) {
+      api('/api/posters/' + encodeURIComponent(ref)).then((p) => {
+        document.getElementById('ref-banner').classList.remove('hidden');
+        document.getElementById('ref-poster').append(posterNode(p));
+        // Your twin's card shows the same artists, so pre-fill them.
+        const f = document.getElementById('form');
+        if (!f.artist1.value) f.artist1.value = p.artist1;
+        if (!f.artist2.value) f.artist2.value = p.artist2;
+      }).catch(() => {});
+    }
+
+    document.getElementById('form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = e.target;
+      const err = document.getElementById('err');
+      err.classList.add('hidden');
+      const body = Object.fromEntries(new FormData(f));
+      body.on_wall = f.on_wall.checked;
+      body.over16 = f.over16.checked;
+      if (ref) body.ref = ref;
+      const btn = f.querySelector('button');
+      btn.disabled = true; btn.textContent = 'Checking every card…';
+      try {
+        const r = await api('/api/posters', { method: 'POST', body });
+        // Remember on this device so they can find their way back.
+        try {
+          const list = JSON.parse(localStorage.getItem('twinradar.tokens') || '[]');
+          list.unshift(r.token);
+          localStorage.setItem('twinradar.tokens', JSON.stringify(list.slice(0, 5)));
+        } catch {}
+        location.href = '/me/' + r.token + '?new=1';
+      } catch (ex) {
+        err.textContent = ex.message;
+        err.classList.remove('hidden');
+        btn.disabled = false; btn.textContent = 'Search for my twin →';
+      }
+    });
+  </script>
+</body>
+</html>

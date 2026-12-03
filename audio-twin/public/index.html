@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TwinRadar · find your real audio twin</title>
+  <meta name="description" content="Your Wrapped told you about your listening twin but not who they are. Fill in your card and we look through everyone else's to find them.">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <a class="logo" href="/">Twin<span>Radar</span></a>
+      <nav><a href="/wall">The wall</a><a href="/new">Find my twin</a></nav>
+    </header>
+
+    <main>
+      <h1>Your twin is out there.<br><em>Let's actually find them.</em></h1>
+      <p class="lead">Your Wrapped described your listening twin but didn't say who they are.
+        Type in your twin card. We compare it with every card already here, and when your twin
+        types in theirs, you both get matched.</p>
+
+      <div class="row" style="margin-top:24px">
+        <a class="btn" id="cta" href="/new">Find my twin →</a>
+        <a class="btn ghost" href="/wall">Browse the wall</a>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><b data-stat="searching">–</b><span>listeners searching</span></div>
+        <div class="stat"><b data-stat="found">–</b><span>twins found each other</span></div>
+      </div>
+
+      <h2 style="margin-top:40px">How it works</h2>
+      <div class="steps" style="margin-top:14px">
+        <div class="card">
+          <h2>Fill in your card</h2>
+          <p class="muted small">The two artists you share, the song, and what your card says about your twin. Takes a minute.</p>
+        </div>
+        <div class="card">
+          <h2>We check everyone</h2>
+          <p class="muted small">Your twin's card names the same artists and describes <em>you</em>. We cross-check both ways and rank possible matches.</p>
+        </div>
+        <div class="card">
+          <h2>Both say "that's me"</h2>
+          <p class="muted small">Contact details stay hidden until you <b>both</b> confirm. No match yet? Share your link and every new person makes the search bigger.</p>
+        </div>
+      </div>
+
+      <div class="card hl" style="margin-top:28px">
+        <h2>Why sharing matters</h2>
+        <p class="muted">We can only match twins who both fill in their card. When you share your poster, you might
+          reach your own twin, and you also bring in people who could be someone else's.</p>
+      </div>
+    </main>
+
+    <footer>Fan-made. Not affiliated with Spotify. Your contact info is only ever shown to a confirmed twin.</footer>
+  </div>
+  <script src="/common.js"></script>
+  <script>
+    loadStats();
+    const ref = new URLSearchParams(location.search).get('ref');
+    if (ref) document.getElementById('cta').href = '/new?ref=' + encodeURIComponent(ref);
+    // Already searching on this device? Offer the way back.
+    try {
+      const [last] = JSON.parse(localStorage.getItem('twinradar.tokens') || '[]');
+      if (last) document.querySelector('.row').append(el('a', { class: 'btn ghost', href: '/me/' + last }, 'Check my matches'));
+    } catch {}
+  </script>
+</body>
+</html>

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The wall · TwinRadar</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="wrap" style="max-width:1100px">
+    <header class="top">
+      <a class="logo" href="/">Twin<span>Radar</span></a>
+      <nav><a href="/new">Find my twin</a></nav>
+    </header>
+
+    <main>
+      <h1 style="font-size:40px">The wall</h1>
+      <p class="muted">Everyone pinned here is looking for their twin. Search for one of your twin artists. If a poster describes you, tap it.</p>
+      <form id="search" class="share-box" style="max-width:520px;margin:18px 0 24px">
+        <input name="q" placeholder="Search an artist…" autocomplete="off">
+        <button class="btn small">Search</button>
+      </form>
+      <div id="grid" class="wall-grid"></div>
+      <div class="row" style="justify-content:center;margin-top:24px">
+        <button id="more" class="btn ghost hidden">Load more</button>
+      </div>
+    </main>
+
+    <footer>Fan-made. Not affiliated with Spotify. The wall never shows anyone's contact info.</footer>
+  </div>
+  <script src="/common.js"></script>
+  <script>
+    const grid = document.getElementById('grid');
+    const more = document.getElementById('more');
+    let page = 0, q = new URLSearchParams(location.search).get('q') || '';
+    document.querySelector('#search input').value = q;
+
+    async function load(reset) {
+      if (reset) { page = 0; grid.replaceChildren(); }
+      const r = await api(`/api/wall?q=${encodeURIComponent(q)}&page=${page}`);
+      if (reset && !r.posters.length) grid.append(el('p', { class: 'muted' }, q ? 'No posters with that artist yet. Be the first!' : 'The wall is empty. Be the first!'));
+      for (const p of r.posters) {
+        const node = posterNode(p, { compact: true });
+        node.style.setProperty('--r', ((p.publicId.charCodeAt(0) % 5) - 2) * 0.6 + 'deg');
+        grid.append(el('a', { href: '/t/' + p.publicId, style: 'text-decoration:none' }, node));
+      }
+      more.classList.toggle('hidden', r.posters.length < 30);
+    }
+    document.getElementById('search').addEventListener('submit', (e) => {
+      e.preventDefault();
+      q = e.target.q.value.trim();
+      history.replaceState(null, '', q ? '?q=' + encodeURIComponent(q) : location.pathname);
+      load(true);
+    });
+    more.addEventListener('click', () => { page++; load(false); });
+    load(true);
+  </script>
+</body>
+</html>

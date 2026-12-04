@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="600" viewBox="0 0 400 600">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3a1c71"/>
+      <stop offset="1" stop-color="#ff7a59"/>
+    </linearGradient>
+    <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0.45" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0.75"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="600" fill="url(#g)"/>
+  <circle cx="330" cy="90" r="130" fill="#ffffff" opacity="0.07"/>
+  <circle cx="40" cy="480" r="110" fill="#ffffff" opacity="0.05"/>
+  <text x="200" y="270" font-size="120" text-anchor="middle">🔥</text>
+  <rect width="400" height="600" fill="url(#shade)"/>
+  <text x="200" y="492" font-family="Georgia, serif" font-size="30" font-weight="bold" fill="#ffffff" text-anchor="middle">My Ex-Wife's</text>
+  <text x="200" y="532" font-family="Georgia, serif" font-size="30" font-weight="bold" fill="#ffffff" text-anchor="middle">Sweet Revenge</text>
+  <text x="200" y="566" font-family="Arial, sans-serif" font-size="13" letter-spacing="4" fill="#f5c518" text-anchor="middle">A SHORT DRAMA</text>
+</svg>

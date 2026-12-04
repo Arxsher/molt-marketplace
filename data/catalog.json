@@ -1,0 +1,228 @@
+{
+  "series": [
+    {
+      "id": "the-billionaires-secret-bride",
+      "title": "The Billionaire's Secret Bride",
+      "synopsis": "A penniless waitress signs a one-year marriage contract with the city's coldest billionaire to save her mother's life — but the contract hides a secret that could destroy them both. (Demo series: episodes use public test streams. Replace them with your own dramas in /admin.)",
+      "poster": "/posters/billionaires-secret.svg",
+      "tags": [
+        "Romance",
+        "Contract Marriage",
+        "Billionaire"
+      ],
+      "year": 2026,
+      "views": 98200,
+      "createdAt": "2026-11-28T10:00:00.000Z",
+      "episodes": [
+        {
+          "id": "the-billionaires-secret-bride-ep-1",
+          "number": 1,
+          "title": "Episode 1",
+          "videoUrl": "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8"
+        },
+        {
+          "id": "the-billionaires-secret-bride-ep-2",
+          "number": 2,
+          "title": "Episode 2",
+          "videoUrl": "https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_ts/master.m3u8"
+        },
+        {
+          "id": "the-billionaires-secret-bride-ep-3",
+          "number": 3,
+          "title": "Episode 3",
+          "videoUrl": "https://bitdash-a.akamaihd.net/content/sintel/hls/playlist.m3u8"
+        },
+        {
+          "id": "the-billionaires-secret-bride-ep-4",
+          "number": 4,
+          "title": "Episode 4",
+          "videoUrl": "https://demo.unified-streaming.com/k8s/features/stable/video/tears-of-steel/tears-of-steel.ism/.m3u8"
+        },
+        {
+          "id": "the-billionaires-secret-bride-ep-5",
+          "number": 5,
+          "title": "Episode 5",
+          "videoUrl": "https://bitdash-a.akamaihd.net/content/MI201109210084_1/m3u8s/f08e80da-bf1d-4e3d-8899-f0f6155f6efa.m3u8"
+        },
+        {
+          "id": "the-billionaires-secret-bride-ep-6",
+          "number": 6,
+          "title": "Episode 6",
+          "videoUrl": "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8"
+        }
+      ]
+    },
+    {
+      "id": "heir-of-the-mafia-king",
+      "title": "Heir of the Mafia King",
+      "synopsis": "Raised in hiding, a street-smart mechanic learns he is the only son of the most feared crime lord in the country — and every rival family wants him dead before he can claim the throne.",
+      "poster": "/posters/mafia-heir.svg",
+      "tags": [
+        "Action",
+        "Mafia",
+        "Revenge"
+      ],
+      "year": 2026,
+      "views": 76400,
+      "createdAt": "2026-12-01T10:00:00.000Z",
+      "episodes": [
+        {
+          "id": "heir-of-the-mafia-king-ep-1",
+          "number": 1,
+          "title": "Episode 1",
+          "videoUrl": "https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_ts/master.m3u8"
+        },
+        {
+          "id": "heir-of-the-mafia-king-ep-2",
+          "number": 2,
+          "title": "Episode 2",
+          "videoUrl": "https://bitdash-a.akamaihd.net/content/sintel/hls/playlist.m3u8"
+        },
+        {
+          "id": "heir-of-the-mafia-king-ep-3",
+          "number": 3,
+          "title": "Episode 3",
+          "videoUrl": "https://demo.unified-streaming.com/k8s/features/stable/video/tears-of-steel/tears-of-steel.ism/.m3u8"
+        },
+        {
+          "id": "heir-of-the-mafia-king-ep-4",
+          "number": 4,
+          "title": "Episode 4",
+          "videoUrl": "https://bitdash-a.akamaihd.net/content/MI201109210084_1/m3u8s/f08e80da-bf1d-4e3d-8899-f0f6155f6efa.m3u8"
+        },
+        {
+          "id": "heir-of-the-mafia-king-ep-5",
+          "number": 5,
+          "title": "Episode 5",
+          "videoUrl": "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8"
+        }
+      ]
+    },
+    {
+      "id": "my-ex-wifes-sweet-revenge",
+      "title": "My Ex-Wife's Sweet Revenge",
+      "synopsis": "Divorced and humiliated, she disappeared for five years. Now she returns as the anonymous investor who owns her ex-husband's company — and she has a list.",
+      "poster": "/posters/revenge-wife.svg",
+      "tags": [
+        "Revenge",
+        "Romance",
+        "Strong Female Lead"
+      ],
+      "year": 2026,
+      "views": 64100,
+      "createdAt": "2026-12-02T10:00:00.000Z",
+      "episodes": [
+        {
+          "id": "my-ex-wifes-sweet-revenge-ep-1",
+          "number": 1,
+          "title": "Episode 1",
+          "videoUrl": "https://bitdash-a.akamaihd.net/content/sintel/hls/playlist.m3u8"
+        },
+        {
+          "id": "my-ex-wifes-sweet-revenge-ep-2",
+          "number": 2,
+          "title": "Episode 2",
+          "videoUrl": "https://demo.unified-streaming.com/k8s/features/stable/video/tears-of-steel/tears-of-steel.ism/.m3u8"
+        },
+        {
+          "id": "my-ex-wifes-sweet-revenge-ep-3",
+          "number": 3,
+          "title": "Episode 3",
+          "videoUrl": "https://bitdash-a.akamaihd.net/content/MI201109210084_1/m3u8s/f08e80da-bf1d-4e3d-8899-f0f6155f6efa.m3u8"
+        },
+        {
+          "id": "my-ex-wifes-sweet-revenge-ep-4",
+          "number": 4,
+          "title": "Episode 4",
+          "videoUrl": "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8"
+        },
+        {
+          "id": "my-ex-wifes-sweet-revenge-ep-5",
+          "number": 5,
+          "title": "Episode 5",
+          "videoUrl": "https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_ts/master.m3u8"
+        }
+      ]
+    },
+    {
+      "id": "the-ceo-next-door",
+      "title": "The CEO Next Door",
+      "synopsis": "She thinks the quiet guy in the hoodie next door is an unemployed gamer. He's actually the CEO who just bought her company — and he's falling for the one employee who talks back.",
+      "poster": "/posters/ceo-next-door.svg",
+      "tags": [
+        "Romance",
+        "Comedy",
+        "Office"
+      ],
+      "year": 2026,
+      "views": 41800,
+      "createdAt": "2026-12-03T10:00:00.000Z",
+      "episodes": [
+        {
+          "id": "the-ceo-next-door-ep-1",
+          "number": 1,
+          "title": "Episode 1",
+          "videoUrl": "https://demo.unified-streaming.com/k8s/features/stable/video/tears-of-steel/tears-of-steel.ism/.m3u8"
+        },
+        {
+          "id": "the-ceo-next-door-ep-2",
+          "number": 2,
+          "title": "Episode 2",
+          "videoUrl": "https://bitdash-a.akamaihd.net/content/MI201109210084_1/m3u8s/f08e80da-bf1d-4e3d-8899-f0f6155f6efa.m3u8"
+        },
+        {
+          "id": "the-ceo-next-door-ep-3",
+          "number": 3,
+          "title": "Episode 3",
+          "videoUrl": "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8"
+        },
+        {
+          "id": "the-ceo-next-door-ep-4",
+          "number": 4,
+          "title": "Episode 4",
+          "videoUrl": "https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_ts/master.m3u8"
+        }
+      ]
+    },
+    {
+      "id": "hidden-twins-hidden-love",
+      "title": "Hidden Twins, Hidden Love",
+      "synopsis": "One night, one stranger, two babies — and six years of silence. When fate seats her across the boardroom table from the twins' father, keeping the secret becomes impossible.",
+      "poster": "/posters/hidden-twins.svg",
+      "tags": [
+        "Romance",
+        "Secret Baby",
+        "Family"
+      ],
+      "year": 2026,
+      "views": 53900,
+      "createdAt": "2026-12-03T12:00:00.000Z",
+      "episodes": [
+        {
+          "id": "hidden-twins-hidden-love-ep-1",
+          "number": 1,
+          "title": "Episode 1",
+          "videoUrl": "https://bitdash-a.akamaihd.net/content/MI201109210084_1/m3u8s/f08e80da-bf1d-4e3d-8899-f0f6155f6efa.m3u8"
+        },
+        {
+          "id": "hidden-twins-hidden-love-ep-2",
+          "number": 2,
+          "title": "Episode 2",
+          "videoUrl": "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8"
+        },
+        {
+          "id": "hidden-twins-hidden-love-ep-3",
+          "number": 3,
+          "title": "Episode 3",
+          "videoUrl": "https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_ts/master.m3u8"
+        },
+        {
+          "id": "hidden-twins-hidden-love-ep-4",
+          "number": 4,
+          "title": "Episode 4",
+          "videoUrl": "https://bitdash-a.akamaihd.net/content/sintel/hls/playlist.m3u8"
+        }
+      ]
+    }
+  ]
+}
